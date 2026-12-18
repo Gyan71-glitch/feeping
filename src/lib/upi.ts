@@ -59,6 +59,14 @@ export function buildUpiUri(input: BuildUpiUriInput): string {
   return `upi://pay?${params.toString()}`;
 }
 
+export function getClientAppBaseUrl(): string {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}${basePath}`;
+  }
+  return `https://feeping.app${basePath}`;
+}
+
 export function buildPaySlipUrl(baseUrl: string, data: PaySlipData): string {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const params = new URLSearchParams();

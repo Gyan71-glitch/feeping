@@ -46,7 +46,7 @@ import {
   normalizeIndianPhone,
   parseMembersCsv,
 } from '@/lib/billing';
-import { buildPaySlipUrl, buildUpiUri, isValidUpiId } from '@/lib/upi';
+import { buildPaySlipUrl, buildUpiUri, getClientAppBaseUrl, isValidUpiId } from '@/lib/upi';
 import { isBusinessVertical, VERTICALS } from '@/lib/verticals';
 import {
   buildDemoState,
@@ -441,7 +441,7 @@ export function FeePingApp() {
   }
 
   function getMemberPaySlipLink(member: Member): string {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://feeping.app';
+    const origin = getClientAppBaseUrl();
     const safeUpi = validMerchantUpi ? state!.profile.upiId : 'demo.merchant@okicici';
     return buildPaySlipUrl(origin, {
       pa: safeUpi,

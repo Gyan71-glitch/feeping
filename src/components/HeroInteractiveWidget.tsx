@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Lock, MessageCircle, ShieldCheck } from 'lucide-react';
-import { buildPaySlipUrl, buildUpiUri, isValidUpiId } from '@/lib/upi';
+import { buildPaySlipUrl, buildUpiUri, getClientAppBaseUrl, isValidUpiId } from '@/lib/upi';
 import { formatBillingMonthLabel, formatINR, getCurrentBillingMonth } from '@/lib/billing';
 import { buildReminderMessage } from '@/lib/whatsapp';
 import { UpiQrCanvas } from './UpiQrCanvas';
@@ -14,10 +14,10 @@ export function HeroInteractiveWidget() {
   const [unit, setUnit] = useState('Seat 12 (Full Day)');
   const [upiId, setUpiId] = useState('sankalp.lib@okicici');
   const [amountInput, setAmountInput] = useState('1500');
-  const [origin, setOrigin] = useState('https://feeping.app');
+  const [origin, setOrigin] = useState(`https://feeping.app${process.env.NEXT_PUBLIC_BASE_PATH || ''}`);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(getClientAppBaseUrl());
   }, []);
 
   const monthLabel = useMemo(() => formatBillingMonthLabel(getCurrentBillingMonth()), []);

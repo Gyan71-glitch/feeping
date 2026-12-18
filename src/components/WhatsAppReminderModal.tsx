@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, MessageCircle, X } from 'lucide-react';
 import { BusinessProfile, Member, ReminderLang, ReminderTone } from '@/lib/types';
 import { formatBillingMonthLabel, getMemberStatus } from '@/lib/billing';
-import { buildPaySlipUrl, isValidUpiId } from '@/lib/upi';
+import { buildPaySlipUrl, getClientAppBaseUrl, isValidUpiId } from '@/lib/upi';
 import { buildReminderMessage, buildWhatsAppUrl } from '@/lib/whatsapp';
 
 interface WhatsAppReminderModalProps {
@@ -33,7 +33,7 @@ export function WhatsAppReminderModal({
 
   useEffect(() => {
     if (!member) return;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://feeping.app';
+    const origin = getClientAppBaseUrl();
     const monthLabel = formatBillingMonthLabel(currentMonth);
     const payUrl = isValidUpiId(profile.upiId)
       ? buildPaySlipUrl(origin, {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   Check,
   Copy,
@@ -18,6 +17,7 @@ import { VERTICALS } from '@/lib/verticals';
 import { buildOutreachPitch, buildWhatsAppUrl } from '@/lib/whatsapp';
 import { normalizeIndianPhone } from '@/lib/billing';
 import { generateProKey } from '@/lib/license';
+import { getClientAppBaseUrl } from '@/lib/upi';
 
 export default function GrowthKitPage() {
   // 1. Personalized Demo & WhatsApp Pitch Generator
@@ -32,10 +32,10 @@ export default function GrowthKitPage() {
   const [customerSeed, setCustomerSeed] = useState('');
   const [generatedKey, setGeneratedKey] = useState(() => generateProKey('FOUNDER-SAMPLE-01'));
   const [copiedKey, setCopiedKey] = useState(false);
-  const [origin, setOrigin] = useState('https://feeping.app');
+  const [origin, setOrigin] = useState(`https://feeping.app${process.env.NEXT_PUBLIC_BASE_PATH || ''}`);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(getClientAppBaseUrl());
   }, []);
 
   const demoUrl = useMemo(() => {
@@ -165,14 +165,15 @@ export default function GrowthKitPage() {
                     {copiedDemo ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedDemo ? 'Copied' : 'Copy URL'}
                   </button>
-                  <Link
+                  <a
                     href={demoUrl}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline"
                   >
                     Preview
                     <ExternalLink className="h-3 w-3" />
-                  </Link>
+                  </a>
                 </div>
               </div>
               <p className="mt-1 break-all font-mono text-xs text-ink-muted">{demoUrl}</p>
