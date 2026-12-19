@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildOutreachPitch, buildReminderMessage, buildWhatsAppUrl } from '../whatsapp';
+import { buildPersonalizedDemoUrl } from '../upi';
 
 describe('buildReminderMessage', () => {
   const base = {
@@ -39,14 +40,32 @@ describe('buildWhatsAppUrl', () => {
 });
 
 describe('buildOutreachPitch', () => {
-  it('includes the personalized demo URL and business name', () => {
-    const pitch = buildOutreachPitch({
-      ownerBizName: 'Sankalp Library',
+  it('includes personalized demo URL and contains zero & characters (WhatsApp Desktop safe)', () => {
+    const demoUrl = buildPersonalizedDemoUrl(
+      'https://feeping.app',
+      'Reading Hall (The Self Study Centre)',
+      'library'
+    );
+    const pitchHinglish = buildOutreachPitch({
+      ownerBizName: 'Reading Hall (The Self Study Centre)',
       vertical: 'library',
-      demoUrl: 'https://feeping.app/app?biz=Sankalp+Library&type=library',
+      demoUrl,
       lang: 'hinglish',
     });
-    expect(pitch).toContain('Sankalp Library');
-    expect(pitch).toContain('https://feeping.app/app?biz=Sankalp+Library&type=library');
+    const pitchEn = buildOutreachPitch({
+      ownerBizName: 'Reading Hall (The Self Study Centre)',
+      vertical: 'library',
+      demoUrl,
+      lang: 'en',
+    });
+
+    expect(pitchHinglish).toContain(demoUrl);
+    expect(pitchHinglish).not.toContain('&');
+    expect(pitchEn).not.toContain('&');
+
+    const waUrl = buildWhatsAppUrl('9891057677', pitchHinglish);
+    expect(waUrl).not.toContain('%26');
+    expect(waUrl).not.toContain('(');
+    expect(waUrl).not.toContain(')');
   });
 });

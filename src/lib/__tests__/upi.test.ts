@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPaySlipUrl,
+  buildPersonalizedDemoUrl,
   buildUpiUri,
   formatUpiAmount,
   isValidUpiId,
@@ -59,7 +60,7 @@ describe('formatUpiAmount & buildUpiUri', () => {
 });
 
 describe('buildPaySlipUrl & parsePaySlipParams', () => {
-  it('roundtrips pay slip parameters cleanly', () => {
+  it('roundtrips compact ?d= pay slip parameters with zero & characters', () => {
     const url = buildPaySlipUrl('https://feeping.vercel.app', {
       pa: 'apex@okicici',
       pn: 'Apex Library',
@@ -70,8 +71,10 @@ describe('buildPaySlipUrl & parsePaySlipParams', () => {
       ph: '+91 98765 43210',
       note: 'Monthly Seat Fee',
     });
+    expect(url).not.toContain('&');
     const parsedUrl = new URL(url);
-    expect(parsedUrl.pathname).toBe('/pay');
+    expect(parsedUrl.pathname).toBe('/pay/');
+    expect(parsedUrl.searchParams.has('d')).toBe(true);
 
     const { data, error } = parsePaySlipParams(parsedUrl.searchParams);
     expect(error).toBeNull();
@@ -87,8 +90,33 @@ describe('buildPaySlipUrl & parsePaySlipParams', () => {
     });
   });
 
+  it('still supports legacy ?pa=...&am=... query params', () => {
+    const { data, error } = parsePaySlipParams(
+      new URLSearchParams('pa=apex@okicici&pn=Apex+Library&am=1500&mn=Rohan')
+    );
+    expect(error).toBeNull();
+    expect(data?.pa).toBe('apex@okicici');
+    expect(data?.am).toBe(1500);
+    expect(data?.mn).toBe('Rohan');
+  });
+
+  it('builds personalized demo URL with zero & and encoded parens', () => {
+    const url = buildPersonalizedDemoUrl(
+      'https://gyan71-glitch.github.io/feeping',
+      'Reading Hall (The Self Study Centre)',
+      'library'
+    );
+    expect(url).not.toContain('&');
+    expect(url).not.toContain('(');
+    expect(url).not.toContain(')');
+    expect(url).toContain('/app/?demo=library~');
+  });
+
   it('returns clear error when params are missing or invalid', () => {
     expect(parsePaySlipParams(new URLSearchParams()).error).toBeTruthy();
+    expect(
+      parsePaySlipParams(new URLSearchParams('d=not-valid-base64!!!')).error
+    ).toBeTruthy();
     expect(
       parsePaySlipParams(new URLSearchParams('pa=bad&pn=Test&am=500')).error
     ).toContain('UPI ID');

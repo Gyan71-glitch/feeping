@@ -1,4 +1,4 @@
-import { PaySlipData } from './types';
+import { BusinessVertical, PaySlipData } from './types';
 import { normalizeIndianPhone } from './billing';
 
 const UPI_VPA_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/;
@@ -67,22 +67,60 @@ export function getClientAppBaseUrl(): string {
   return `https://feeping.app${basePath}`;
 }
 
+function encodeURIComponentRFC3986(str: string): string {
+  return encodeURIComponent(str).replace(/[!'()*]/g, (c) =>
+    '%' + c.charCodeAt(0).toString(16).toUpperCase()
+  );
+}
+
+function toBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(b64: string): string {
+  const normalized = b64.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (normalized.length % 4)) % 4;
+  const padded = normalized + '='.repeat(padLen);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function buildPersonalizedDemoUrl(
+  baseUrl: string,
+  bizName: string,
+  vertical: BusinessVertical
+): string {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const cleanBiz = bizName.trim().replace(/&/g, 'and') || 'My Center';
+  return `${cleanBase}/app/?demo=${encodeURIComponentRFC3986(`${vertical}~${cleanBiz}`)}`;
+}
+
 export function buildPaySlipUrl(baseUrl: string, data: PaySlipData): string {
   const cleanBase = baseUrl.replace(/\/+$/, '');
-  const params = new URLSearchParams();
-  params.set('pa', data.pa.trim());
-  params.set('pn', sanitizeText(data.pn, 60));
-  params.set('am', formatUpiAmount(data.am));
-  if (data.mn) params.set('mn', sanitizeText(data.mn, 60));
-  if (data.u) params.set('u', sanitizeText(data.u, 40));
-  if (data.mo) params.set('mo', sanitizeText(data.mo, 30));
+  const payload: Record<string, string | number> = {
+    pa: data.pa.trim(),
+    pn: sanitizeText(data.pn, 60),
+    am: Number(formatUpiAmount(data.am)),
+  };
+  if (data.mn) payload.mn = sanitizeText(data.mn, 60);
+  if (data.u) payload.u = sanitizeText(data.u, 40);
+  if (data.mo) payload.mo = sanitizeText(data.mo, 30);
   if (data.ph) {
     const phone = normalizeIndianPhone(data.ph);
-    if (phone) params.set('ph', phone);
+    if (phone) payload.ph = phone;
   }
-  if (data.note) params.set('note', sanitizeText(data.note, 80));
+  if (data.note) payload.note = sanitizeText(data.note, 80);
 
-  return `${cleanBase}/pay?${params.toString()}`;
+  return `${cleanBase}/pay/?d=${toBase64Url(JSON.stringify(payload))}`;
 }
 
 type ParamRecord = URLSearchParams | Record<string, string | string[] | undefined>;
@@ -100,9 +138,43 @@ export function parsePaySlipParams(source: ParamRecord): {
   data: PaySlipData | null;
   error: string | null;
 } {
-  const pa = readParam(source, 'pa').trim();
-  const pn = readParam(source, 'pn').trim();
-  const amRaw = readParam(source, 'am').trim();
+  let pa = '';
+  let pn = '';
+  let amRaw = '';
+  let mn = '';
+  let u = '';
+  let mo = '';
+  let phRaw = '';
+  let note = '';
+
+  const compact = readParam(source, 'd').trim();
+  if (compact) {
+    try {
+      const decoded = JSON.parse(fromBase64Url(compact)) as Record<string, unknown>;
+      pa = typeof decoded.pa === 'string' ? decoded.pa.trim() : '';
+      pn = typeof decoded.pn === 'string' ? decoded.pn.trim() : '';
+      amRaw = decoded.am !== undefined && decoded.am !== null ? String(decoded.am).trim() : '';
+      mn = typeof decoded.mn === 'string' ? decoded.mn : '';
+      u = typeof decoded.u === 'string' ? decoded.u : '';
+      mo = typeof decoded.mo === 'string' ? decoded.mo : '';
+      phRaw = typeof decoded.ph === 'string' ? decoded.ph.trim() : '';
+      note = typeof decoded.note === 'string' ? decoded.note : '';
+    } catch {
+      return {
+        data: null,
+        error: 'This payment slip link is corrupted or incomplete.',
+      };
+    }
+  } else {
+    pa = readParam(source, 'pa').trim();
+    pn = readParam(source, 'pn').trim();
+    amRaw = readParam(source, 'am').trim();
+    mn = readParam(source, 'mn');
+    u = readParam(source, 'u');
+    mo = readParam(source, 'mo');
+    phRaw = readParam(source, 'ph').trim();
+    note = readParam(source, 'note');
+  }
 
   if (!pa && !pn && !amRaw) {
     return {
@@ -126,7 +198,6 @@ export function parsePaySlipParams(source: ParamRecord): {
     };
   }
 
-  const phRaw = readParam(source, 'ph').trim();
   const ph = phRaw ? normalizeIndianPhone(phRaw) ?? undefined : undefined;
 
   return {
@@ -134,11 +205,11 @@ export function parsePaySlipParams(source: ParamRecord): {
       pa,
       pn: sanitizeText(pn || 'FeePing Merchant', 60),
       am: Math.round(amount * 100) / 100,
-      mn: sanitizeText(readParam(source, 'mn'), 60) || undefined,
-      u: sanitizeText(readParam(source, 'u'), 40) || undefined,
-      mo: sanitizeText(readParam(source, 'mo'), 30) || undefined,
+      mn: sanitizeText(mn, 60) || undefined,
+      u: sanitizeText(u, 40) || undefined,
+      mo: sanitizeText(mo, 30) || undefined,
       ph,
-      note: sanitizeText(readParam(source, 'note'), 80) || undefined,
+      note: sanitizeText(note, 80) || undefined,
     },
     error: null,
   };

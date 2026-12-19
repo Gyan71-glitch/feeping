@@ -21,7 +21,7 @@ import { isBusinessVertical, VERTICALS } from '@/lib/verticals';
 import { buildOutreachPitch, buildWhatsAppUrl } from '@/lib/whatsapp';
 import { normalizeIndianPhone } from '@/lib/billing';
 import { generateProKey } from '@/lib/license';
-import { getClientAppBaseUrl } from '@/lib/upi';
+import { buildPersonalizedDemoUrl, getClientAppBaseUrl } from '@/lib/upi';
 
 interface OutreachLead {
   id: string;
@@ -151,12 +151,10 @@ export default function GrowthKitPage() {
     }
   }, [leads]);
 
-  const demoUrl = useMemo(() => {
-    const params = new URLSearchParams();
-    if (prospectBiz.trim()) params.set('biz', prospectBiz.trim());
-    params.set('type', prospectVertical);
-    return `${origin}/app?${params.toString()}`;
-  }, [origin, prospectBiz, prospectVertical]);
+  const demoUrl = useMemo(
+    () => buildPersonalizedDemoUrl(origin, prospectBiz, prospectVertical),
+    [origin, prospectBiz, prospectVertical]
+  );
 
   const pitchText = useMemo(
     () =>
@@ -594,7 +592,7 @@ export default function GrowthKitPage() {
           {leads.length > 0 && (
             <div className="mt-5 space-y-2.5">
               {leads.map((lead) => {
-                const leadDemoUrl = `${origin}/app?biz=${encodeURIComponent(lead.name)}&type=${lead.vertical}`;
+                const leadDemoUrl = buildPersonalizedDemoUrl(origin, lead.name, lead.vertical);
                 const leadPitch = buildOutreachPitch({
                   ownerBizName: lead.name,
                   vertical: lead.vertical,

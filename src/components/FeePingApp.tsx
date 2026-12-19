@@ -67,6 +67,7 @@ type StatusFilter = 'all' | MemberStatus;
 
 export function FeePingApp() {
   const searchParams = useSearchParams();
+  const demoParam = searchParams.get('demo') || '';
   const bizParam = searchParams.get('biz') || '';
   const typeParam = searchParams.get('type') || '';
   const upiParam = searchParams.get('upi') || '';
@@ -107,10 +108,24 @@ export function FeePingApp() {
   const [copiedSlip, setCopiedSlip] = useState(false);
 
   useEffect(() => {
-    const hasPersonalDemo = Boolean(bizParam || isBusinessVertical(typeParam) || upiParam);
+    let parsedDemoBiz = '';
+    let parsedDemoType = '';
+    if (demoParam) {
+      const tildeIdx = demoParam.indexOf('~');
+      if (tildeIdx > 0) {
+        parsedDemoType = demoParam.slice(0, tildeIdx).trim();
+        parsedDemoBiz = demoParam.slice(tildeIdx + 1).trim();
+      } else {
+        parsedDemoBiz = demoParam.trim();
+      }
+    }
+
+    const effectiveBiz = parsedDemoBiz || bizParam;
+    const effectiveType = parsedDemoType || typeParam;
+    const hasPersonalDemo = Boolean(effectiveBiz || isBusinessVertical(effectiveType) || upiParam);
     if (hasPersonalDemo) {
-      const vertical: BusinessVertical = isBusinessVertical(typeParam) ? typeParam : 'pg';
-      const demo = buildDemoState(bizParam || undefined, vertical, upiParam || undefined);
+      const vertical: BusinessVertical = isBusinessVertical(effectiveType) ? effectiveType : 'pg';
+      const demo = buildDemoState(effectiveBiz || undefined, vertical, upiParam || undefined);
       setState(demo);
       setIsDemoOverlay(true);
       return;
@@ -124,7 +139,7 @@ export function FeePingApp() {
       saveAppState(fresh);
       setState(fresh);
     }
-  }, [bizParam, typeParam, upiParam]);
+  }, [demoParam, bizParam, typeParam, upiParam]);
 
   useEffect(() => {
     if (state && !isDemoOverlay) {

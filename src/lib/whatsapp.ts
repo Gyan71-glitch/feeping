@@ -90,7 +90,10 @@ export function buildWhatsAppUrl(phoneInput: string, message: string): string {
   if (!phone10) {
     throw new Error('Invalid 10-digit Indian WhatsApp number.');
   }
-  return `https://wa.me/91${phone10}?text=${encodeURIComponent(message)}`;
+  const encoded = encodeURIComponent(message).replace(/[()]/g, (c) =>
+    '%' + c.charCodeAt(0).toString(16).toUpperCase()
+  );
+  return `https://wa.me/91${phone10}?text=${encoded}`;
 }
 
 const VERTICAL_NOUN: Record<BusinessVertical, string> = {
@@ -107,13 +110,13 @@ export function buildOutreachPitch(params: {
   demoUrl: string;
   lang: 'hinglish' | 'en';
 }): string {
-  const biz = params.ownerBizName.trim() || 'aapke center';
+  const biz = (params.ownerBizName.trim() || 'aapke center').replace(/&/g, 'and');
   const noun = VERTICAL_NOUN[params.vertical];
 
   if (params.lang === 'en') {
     return [
       `Hello! I saw ${biz} on Google Maps.`,
-      `I built a zero-commission UPI fee & WhatsApp reminder ledger specifically for ${noun} owners — no 2% gateway fee, exact amount-locked UPI QR, 1-click Hindi/English reminders, and instant PDF receipts.`,
+      `I built a zero-commission UPI fee and WhatsApp reminder ledger specifically for ${noun} owners — no 2% gateway fee, exact amount-locked UPI QR, 1-click Hindi/English reminders, and instant PDF receipts.`,
       `I prepared a live interactive preview with "${biz}" preloaded so you can test it in 20 seconds (no signup needed):`,
       params.demoUrl,
       `Free for up to 10 members, and ₹499 one-time lifetime Pro (or ₹1,499 if you want me to import your whole sheet and set it up for you today). Want a quick 2-min walkthrough?`,
@@ -122,7 +125,7 @@ export function buildOutreachPitch(params: {
 
   return [
     `Namaste! Maine Google Maps par ${biz} dekha.`,
-    `${noun} owners ke liye ek simple zero-commission UPI fee & WhatsApp reminder tool banaya hai — isme exact amount-locked UPI QR banta hai (koi kam amount nahi bhej payega), 1-click Hindi/English WhatsApp reminder jaata hai, aur instant PDF receipt milti hai.`,
+    `${noun} owners ke liye ek simple zero-commission UPI fee aur WhatsApp reminder tool banaya hai — isme exact amount-locked UPI QR banta hai (koi kam amount nahi bhej payega), 1-click Hindi/English WhatsApp reminder jaata hai, aur instant PDF receipt milti hai.`,
     `Maine "${biz}" ke naam se ek live demo link ready kiya hai — bina login ke 20 second mein test kar sakte ho:`,
     params.demoUrl,
     `10 members tak bilkul FREE hai, aur Lifetime Pro sirf ₹499 one-time hai (koi monthly subscription nahi). Agar chahein toh main aapki puri list import karke aaj hi setup kar du. Kaisa laga demo?`,

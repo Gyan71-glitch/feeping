@@ -76,8 +76,12 @@ test.describe('FeePing End-to-End Verification', () => {
     );
     await expect(slipModal.getByRole('link', { name: /Open \/pay Slip/i })).toHaveAttribute(
       'href',
-      /\/pay\?/
+      /\/pay\/\?d=/
     );
+    const generatedPayHref = await slipModal
+      .getByRole('link', { name: /Open \/pay Slip/i })
+      .getAttribute('href');
+    expect(generatedPayHref).not.toContain('&');
     await slipModal.locator('button').first().click();
 
     // WhatsApp Reminder modal with English / Hinglish / Hindi toggle
@@ -123,13 +127,20 @@ test.describe('FeePing End-to-End Verification', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('3. Personalized demo URL hydrates business name and vertical', async ({ page }) => {
+  test('3. Personalized demo URL hydrates business name and vertical (both ?demo= and legacy ?biz=)', async ({
+    page,
+  }) => {
     const { consoleErrors, pageErrors } = trackBrowserErrors(page);
-    await page.goto('/app?biz=Apex+Study+Library&type=library');
+    await page.goto('/app?demo=library~Reading%20Hall%20%28The%20Self%20Study%20Centre%29');
 
+    await expect(
+      page.getByRole('heading', { name: 'Reading Hall (The Self Study Centre)' })
+    ).toBeVisible();
+    await expect(page.getByText('Seat 07 (Full Day)')).toBeVisible();
+
+    await page.goto('/app?biz=Apex+Study+Library&type=library');
     await expect(page.getByRole('heading', { name: 'Apex Study Library' })).toBeVisible();
     await expect(page.getByText('Live Preview for Apex Study Library')).toBeVisible();
-    await expect(page.getByText('Seat 07 (Full Day)')).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -296,6 +307,10 @@ test.describe('FeePing End-to-End Verification', () => {
       'href',
       /^https:\/\/wa\.me\/919057414127\?text=/
     );
+    const waHref = await page.getByTestId('outreach-wa-9057414127').getAttribute('href');
+    expect(waHref).not.toContain('%26');
+    expect(waHref).not.toContain('(');
+    expect(waHref).not.toContain(')');
 
     // Toggle sent and verify persistence after reload
     await page.getByTestId('outreach-toggle-9057414127').click();
