@@ -270,4 +270,41 @@ test.describe('FeePing End-to-End Verification', () => {
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('9. Growth Kit 15-city launcher and Bulk Outreach Queue load, send link & sent toggle persist', async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = trackBrowserErrors(page);
+    await page.goto('/growth-kit');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+
+    // 15-city launcher has Google Maps links
+    await expect(page.getByRole('link', { name: 'Kota' })).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.google\.com\/maps\/search\//
+    );
+
+    // Load 2 outreach rows
+    await page
+      .getByTestId('outreach-csv-input')
+      .fill('Kota Library, 9057414127, Kota, library\nShree Sai PG, 9876543210, Pune, pg');
+    await page.getByTestId('load-queue-btn').click();
+
+    await expect(page.getByTestId('outreach-progress')).toHaveText('0 / 2 sent');
+    await expect(page.getByTestId('outreach-wa-9057414127')).toHaveAttribute(
+      'href',
+      /^https:\/\/wa\.me\/919057414127\?text=/
+    );
+
+    // Toggle sent and verify persistence after reload
+    await page.getByTestId('outreach-toggle-9057414127').click();
+    await expect(page.getByTestId('outreach-progress')).toHaveText('1 / 2 sent');
+
+    await page.reload();
+    await expect(page.getByTestId('outreach-progress')).toHaveText('1 / 2 sent');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

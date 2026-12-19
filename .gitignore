@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# private local outreach leads (never commit third-party numbers)
+PAN_INDIA_LEADS_READY.md
