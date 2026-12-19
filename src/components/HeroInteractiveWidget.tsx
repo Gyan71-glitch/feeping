@@ -58,7 +58,7 @@ export function HeroInteractiveWidget() {
   }, [origin, bizName, memberName, unit, amount, monthLabel, upiId, validUpi]);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/50 sm:p-6">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/50 sm:p-6">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <p className="text-sm font-bold text-ink">Try Live Amount-Locked UPI Generator</p>
@@ -142,7 +142,7 @@ export function HeroInteractiveWidget() {
         </div>
       </div>
 
-      <div className="mt-5 grid items-center gap-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-[220px_1fr]">
+      <div className="mt-5 grid items-center gap-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-[196px_minmax(0,1fr)]">
         <div className="flex flex-col items-center">
           <div className="mb-2 text-center">
             <span className="font-mono text-lg font-bold tabular-nums text-upi" data-testid="hero-amount-display">
@@ -159,13 +159,13 @@ export function HeroInteractiveWidget() {
           />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <div className="rounded-lg border border-emerald-200 bg-white p-3">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="min-w-0 overflow-hidden rounded-lg border border-emerald-200 bg-white p-3">
             <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-green-700">
-              <MessageCircle className="h-3.5 w-3.5" />
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
               WhatsApp Reminder Preview (Hinglish)
             </div>
-            <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-ink-muted">
+            <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
               {previewMessage}
             </pre>
           </div>

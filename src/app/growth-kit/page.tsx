@@ -264,7 +264,7 @@ export default function GrowthKitPage() {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           {/* TOOL 1: PERSONALIZED DEMO & PITCH GENERATOR */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5 text-green-600" />
               <h2 className="text-lg font-bold text-ink">
@@ -403,7 +403,7 @@ export default function GrowthKitPage() {
           </section>
 
           {/* TOOL 2: PRO KEY GENERATOR + VERCEL ENV CHECKLIST */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-2">
                 <KeyRound className="h-5 w-5 text-upi" />
@@ -690,7 +690,7 @@ export default function GrowthKitPage() {
               return (
                 <div
                   key={post.id}
-                  className="flex flex-col rounded-xl border border-slate-200 bg-canvas p-4"
+                  className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-canvas p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold text-ink">{post.label}</h3>
@@ -711,7 +711,7 @@ export default function GrowthKitPage() {
                       {isCopied ? 'Copied' : 'Copy Post'}
                     </button>
                   </div>
-                  <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-ink-muted">
+                  <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
                     {post.body}
                   </pre>
                 </div>

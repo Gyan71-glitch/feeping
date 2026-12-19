@@ -57,8 +57,8 @@ export default function HomePage() {
       <main>
         {/* HERO SECTION */}
         <section className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 lg:pt-14">
-          <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_1fr]">
-            <div>
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+            <div className="min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-upi">
                 <IndianRupee className="h-3.5 w-3.5" />
                 Built for Indian PGs, Libraries, Gyms &amp; Tuitions

@@ -256,12 +256,15 @@ test.describe('FeePing End-to-End Verification', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('8. Mobile 390x844 responsiveness has zero horizontal overflow across all key routes', async ({
+  test('8. Strict bounding-box layout audit passes on Desktop 1280, Wide 1440, and Mobile 390', async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = trackBrowserErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-
+    const viewports = [
+      { width: 1280, height: 800, label: 'Desktop 1280' },
+      { width: 1440, height: 900, label: 'Wide 1440' },
+      { width: 390, height: 844, label: 'Mobile 390' },
+    ];
     const routes = [
       '/',
       '/app',
@@ -270,13 +273,59 @@ test.describe('FeePing End-to-End Verification', () => {
       '/for/pg-hostel',
     ];
 
-    for (const route of routes) {
-      await page.goto(route);
-      const overflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth + 1;
-      });
-      expect(overflow, `Horizontal overflow detected on ${route}`).toBe(false);
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      for (const route of routes) {
+        await page.goto(route);
+        await page.waitForTimeout(100);
+
+        const scrollOverflow = await page.evaluate(() => {
+          return document.documentElement.scrollWidth > window.innerWidth + 1;
+        });
+        expect(scrollOverflow, `Scroll overflow on ${route} at ${vp.label}`).toBe(false);
+
+        const offenders = await page.evaluate(() => {
+          const vw = window.innerWidth;
+          const issues: string[] = [];
+          const nodes = document.querySelectorAll(
+            'main section, main article, main input, main pre, main textarea, main button, main a, main div'
+          );
+          for (const el of nodes) {
+            const style = window.getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            // Skip elements inside an intentional horizontal scroll container
+            let parent: HTMLElement | null = el.parentElement;
+            let insideHScroll = false;
+            while (parent && parent !== document.body) {
+              const pStyle = window.getComputedStyle(parent);
+              if (pStyle.overflowX === 'auto' || pStyle.overflowX === 'scroll') {
+                insideHScroll = true;
+                break;
+              }
+              parent = parent.parentElement;
+            }
+            if (insideHScroll) continue;
+
+            const rect = el.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            if (rect.right > vw + 2) {
+              issues.push(
+                `${el.tagName}.${String(el.className).slice(0, 40)} right=${Math.round(rect.right)} vw=${vw} text="${(el.textContent || '').trim().slice(0, 30)}"`
+              );
+            }
+          }
+          return issues.slice(0, 5);
+        });
+        expect(offenders, `Elements clipped past viewport on ${route} at ${vp.label}`).toEqual([]);
+      }
     }
+
+    // Explicit HeroInteractiveWidget card & WhatsApp <pre> check at 1280x800
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const preBox = await page.locator('pre').first().boundingBox();
+    expect(preBox).not.toBeNull();
+    expect((preBox!.x + preBox!.width), 'Hero WhatsApp <pre> exceeds 1280px').toBeLessThanOrEqual(1280);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
